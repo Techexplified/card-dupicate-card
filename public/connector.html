@@ -22,7 +22,7 @@
               condition: 'always',
               callback: function (ctx) {
                 return ctx.modal({
-                  url: './index.html',
+                  url: './index.html?view=modal',
                   fullscreen: false,
                   title: 'Duplicate Card Detector',
                   height: 660,
@@ -33,7 +33,7 @@
         },
         'show-settings': function (t) {
           return t.modal({
-            url: './index.html?tab=settings',
+            url: './index.html?view=modal&tab=settings',
             fullscreen: false,
             title: 'Duplicate Card Detector Settings',
             height: 660,
