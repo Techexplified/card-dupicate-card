@@ -152,9 +152,9 @@ export async function fetchBoardData({ includeArchived = false } = {}) {
 
   if (t) {
     const [board, lists, cards] = await Promise.all([
-      t.board('id', 'name', 'url', 'shortUrl'),
-      t.lists('id', 'name', 'closed'),
-      t.cards('id', 'name', 'desc', 'idList', 'due', 'closed', 'labels', 'members', 'shortUrl', 'url'),
+      t.board('id', 'name', 'url', 'shortLink'),
+      t.lists('all'),
+      t.cards('all'),
     ]);
 
     const listMap = new Map((lists || []).map((l) => [l.id, l]));
@@ -167,7 +167,7 @@ export async function fetchBoardData({ includeArchived = false } = {}) {
       board: {
         id: board.id,
         name: board.name || 'Trello Board',
-        url: board.url || board.shortUrl || '',
+        url: board.url || (board.shortLink ? `https://trello.com/b/${board.shortLink}` : ''),
       },
       lists: (lists || []).filter((l) => !l.closed),
       cards: normalizedCards,
