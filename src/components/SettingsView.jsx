@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Bell,
   Check,
@@ -17,7 +17,6 @@ export default function SettingsView({
   credentials,
   onSaveCredentials,
   isTrelloMode,
-  onResetDemo,
 }) {
   const [apiKey, setApiKey] = useState(credentials.apiKey || '');
   const [token, setToken] = useState(credentials.token || '');
@@ -25,6 +24,14 @@ export default function SettingsView({
   const [showApiForm, setShowApiForm] = useState(
     Boolean(!credentials.apiKey || !credentials.token)
   );
+
+  useEffect(() => {
+    setApiKey(credentials.apiKey || '');
+    setToken(credentials.token || '');
+    if (credentials.apiKey && credentials.token) {
+      setShowApiForm(false);
+    }
+  }, [credentials.apiKey, credentials.token]);
 
   const handleSaveCreds = async (e) => {
     e.preventDefault();
@@ -36,12 +43,6 @@ export default function SettingsView({
   const handleResetDefaults = () => {
     onUpdateSettings(DEFAULT_SETTINGS);
     setSavedNotice('Settings restored to default.');
-    setTimeout(() => setSavedNotice(''), 2500);
-  };
-
-  const handleResetDemo = () => {
-    onResetDemo();
-    setSavedNotice('Demo board reset to 128 cards.');
     setTimeout(() => setSavedNotice(''), 2500);
   };
 
@@ -254,11 +255,6 @@ export default function SettingsView({
                 <RefreshCw size={14} />
                 <span>Reset to Default</span>
               </button>
-              {!isTrelloMode && (
-                <button type="button" className="btn-outline" onClick={handleResetDemo}>
-                  <span>Reset Demo Board</span>
-                </button>
-              )}
               {savedNotice && (
                 <span className="saved-pill">
                   <CheckCircle2 size={14} />
@@ -278,9 +274,9 @@ export default function SettingsView({
             <div>
               <h3 className="settings-row-title">Trello REST API</h3>
               <p className="settings-row-desc">
-                {credentials.apiKey && credentials.token
-                  ? 'Credentials saved for archiving live Trello cards.'
-                  : 'Required for archiving cards directly on live Trello boards.'}
+                {isTrelloMode
+                  ? 'Required to archive live Trello cards or scan closed cards.'
+                  : 'Required to fetch and archive your live Trello boards and cards.'}
               </p>
             </div>
           </div>

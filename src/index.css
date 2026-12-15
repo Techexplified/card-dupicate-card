@@ -320,6 +320,55 @@ input {
   color: var(--text-secondary);
 }
 
+.connect-prompt-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 20px;
+  border-radius: 12px;
+  background: #f5faf5;
+  border: 1px solid #d9ebd9;
+}
+
+.connect-prompt-text {
+  margin: 0;
+  font-size: 13px;
+  color: #314438;
+}
+
+.board-picker-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.board-picker-label {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #26362c;
+}
+
+.board-picker-select {
+  min-width: 220px;
+  max-width: 320px;
+  padding: 8px 12px;
+  border-radius: 9px;
+  border: 1px solid #c5d6c8;
+  background: #ffffff;
+  color: #15221b;
+  font-size: 13.5px;
+  font-weight: 500;
+  font-family: inherit;
+  outline: none;
+}
+
+.board-picker-select:focus {
+  border-color: var(--green-primary);
+  box-shadow: 0 0 0 3px rgba(47, 142, 75, 0.14);
+}
+
 .btn-primary-pill {
   display: inline-flex;
   align-items: center;

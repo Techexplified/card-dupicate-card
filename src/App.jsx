@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, X } from 'lucide-react';
 import Sidebar from './components/Sidebar.jsx';
 import HomeView from './components/HomeView.jsx';
@@ -16,12 +16,16 @@ import {
   archiveCards,
   closePowerUpModal,
   fetchBoardData,
+  fetchLiveBoards,
+  getStoredBoardId,
   getStoredCredentials,
+  getTrelloClient,
   isInTrelloContext,
   loadSettings,
   openTrelloCard,
-  resetDemoBoard,
+  resolveCredentials,
   saveCredentials,
+  saveSelectedBoardId,
   saveSettings,
 } from './services/trelloService.js';
 
@@ -41,7 +45,12 @@ export default function App() {
   const [settings, setSettings] = useState(() => loadSettings(DEFAULT_SETTINGS));
   const [credentials, setCredentials] = useState(() => getStoredCredentials());
 
-  const [boardInfo, setBoardInfo] = useState({ name: 'Product Board', cardCount: 128, source: 'demo' });
+  const [liveBoards, setLiveBoards] = useState([]);
+  const [selectedBoardId, setSelectedBoardId] = useState(() => getStoredBoardId());
+  const [isLoadingBoards, setIsLoadingBoards] = useState(false);
+  const [boardError, setBoardError] = useState('');
+
+  const [boardInfo, setBoardInfo] = useState({ name: 'Trello Board', cardCount: 0 });
   const [scanProgress, setScanProgress] = useState(0);
   const [scanResult, setScanResult] = useState(null);
   const [filter, setFilter] = useState('all');
@@ -55,18 +64,67 @@ export default function App() {
 
   const scanTimerRef = useRef(null);
 
+  const loadStandaloneBoards = useCallback(async () => {
+    setIsLoadingBoards(true);
+    setBoardError('');
+    try {
+      const boards = await fetchLiveBoards();
+      setLiveBoards(boards);
+      if (boards.length > 0) {
+        const storedId = getStoredBoardId();
+        const valid = boards.find((b) => b.id === storedId);
+        const chosen = valid || boards[0];
+        setSelectedBoardId(chosen.id);
+        saveSelectedBoardId(chosen.id);
+        setBoardInfo((prev) => ({ ...prev, name: chosen.name }));
+      }
+    } catch (err) {
+      setBoardError(err?.message || 'Unable to load Trello boards.');
+    } finally {
+      setIsLoadingBoards(false);
+    }
+  }, []);
+
   useEffect(() => {
+    let active = true;
+    (async () => {
+      const resolved = await resolveCredentials();
+      if (!active) return;
+      if (resolved.apiKey || resolved.token) {
+        setCredentials(resolved);
+      }
+
+      if (embedded) {
+        const t = getTrelloClient();
+        if (t) {
+          try {
+            const board = await t.board('id', 'name');
+            if (active && board?.name) {
+              setBoardInfo((prev) => ({ ...prev, name: board.name }));
+            }
+          } catch {
+            // Non-fatal
+          }
+        }
+      } else if (resolved.apiKey && resolved.token) {
+        await loadStandaloneBoards();
+      }
+    })();
+
     return () => {
+      active = false;
       if (scanTimerRef.current) {
         clearInterval(scanTimerRef.current);
       }
     };
-  }, []);
+  }, [embedded, loadStandaloneBoards]);
 
   const activeGroup = useMemo(() => {
     if (!scanResult || !selectedGroupId) return null;
     return scanResult.groups.find((g) => g.id === selectedGroupId) || null;
   }, [scanResult, selectedGroupId]);
+
+  const hasCredentials = Boolean(credentials.apiKey && credentials.token);
 
   const handleUpdateSettings = (nextSettings) => {
     setSettings(nextSettings);
@@ -74,8 +132,25 @@ export default function App() {
   };
 
   const handleSaveCredentials = async (nextCreds) => {
-    setCredentials(nextCreds);
-    await saveCredentials(nextCreds);
+    const cleaned = {
+      apiKey: (nextCreds.apiKey || '').trim(),
+      token: (nextCreds.token || '').trim(),
+    };
+    setCredentials(cleaned);
+    await saveCredentials(cleaned);
+    setBoardError('');
+    if (!embedded && cleaned.apiKey && cleaned.token) {
+      await loadStandaloneBoards();
+    }
+  };
+
+  const handleSelectBoard = (boardId) => {
+    setSelectedBoardId(boardId);
+    saveSelectedBoardId(boardId);
+    const chosen = liveBoards.find((b) => b.id === boardId);
+    if (chosen) {
+      setBoardInfo((prev) => ({ ...prev, name: chosen.name }));
+    }
   };
 
   const handleScanBoard = async () => {
@@ -92,17 +167,20 @@ export default function App() {
     setSuccessModalInfo(null);
     setArchiveSummary(null);
     setArchiveError('');
+    setBoardError('');
 
     let boardData;
     try {
-      boardData = await fetchBoardData({ includeArchived: settings.includeArchived });
+      boardData = await fetchBoardData({
+        includeArchived: settings.includeArchived,
+        boardId: selectedBoardId,
+      });
       setBoardInfo({
         name: boardData.board.name,
         cardCount: boardData.cards.length,
-        source: boardData.source,
       });
     } catch (err) {
-      setArchiveError(err?.message || 'Unable to load board cards.');
+      setBoardError(err?.message || 'Unable to load live Trello cards.');
       setViewStage('home');
       setActiveNav('home');
       return;
@@ -143,6 +221,10 @@ export default function App() {
     }
 
     if (navId === 'duplicates') {
+      if (!embedded && !hasCredentials) {
+        setActiveNav('settings');
+        return;
+      }
       setActiveNav('duplicates');
       if (!scanResult) {
         handleScanBoard();
@@ -280,16 +362,6 @@ export default function App() {
     }
   };
 
-  const handleResetDemo = () => {
-    resetDemoBoard();
-    setScanResult(null);
-    setSelectedGroupId(null);
-    setSelectedCardIds([]);
-    setShowConfirmModal(false);
-    setSuccessModalInfo(null);
-    setArchiveSummary(null);
-  };
-
   let proTipText = 'Keep your board organized by finding and removing duplicate cards.';
   if (activeNav === 'settings') {
     proTipText = 'Customize how we detect duplicates to get more relevant results.';
@@ -348,8 +420,8 @@ export default function App() {
                 <ArrowLeft size={16} strokeWidth={2.2} />
                 <span>Scan Results</span>
               </button>
-            ) : !embedded && activeNav === 'home' ? (
-              <span className="demo-pill">Demo Board: {boardInfo.name}</span>
+            ) : !embedded && activeNav === 'home' && hasCredentials ? (
+              <span className="demo-pill">Live Trello: {boardInfo.name}</span>
             ) : (
               <span />
             )}
@@ -367,7 +439,19 @@ export default function App() {
             )}
           </div>
 
-          {activeNav === 'home' && <HomeView onScanBoard={handleScanBoard} />}
+          {activeNav === 'home' && (
+            <HomeView
+              onScanBoard={handleScanBoard}
+              isTrelloMode={embedded}
+              hasCredentials={hasCredentials}
+              boards={liveBoards}
+              selectedBoardId={selectedBoardId}
+              onSelectBoard={handleSelectBoard}
+              isLoadingBoards={isLoadingBoards}
+              boardError={boardError}
+              onOpenSettings={() => setActiveNav('settings')}
+            />
+          )}
 
           {activeNav === 'duplicates' && viewStage === 'scanning' && (
             <ScanningView
@@ -410,7 +494,6 @@ export default function App() {
               credentials={credentials}
               onSaveCredentials={handleSaveCredentials}
               isTrelloMode={embedded}
-              onResetDemo={handleResetDemo}
             />
           )}
 
