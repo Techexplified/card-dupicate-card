@@ -7,7 +7,11 @@ import ScanResultsView from './components/ScanResultsView.jsx';
 import GroupDetailView from './components/GroupDetailView.jsx';
 import SettingsView from './components/SettingsView.jsx';
 import AboutView from './components/AboutView.jsx';
-import { ArchiveConfirmModal, ArchiveSuccessModal } from './components/ArchiveModals.jsx';
+import {
+  ArchiveConfirmModal,
+  ArchiveSuccessModal,
+  TrelloCredentialsModal,
+} from './components/ArchiveModals.jsx';
 import {
   DEFAULT_SETTINGS,
   detectDuplicates,
@@ -58,6 +62,7 @@ export default function App() {
   const [selectedCardIds, setSelectedCardIds] = useState([]);
   const [isArchiving, setIsArchiving] = useState(false);
   const [showConfirmModal, setShowConfirmModal] = useState(false);
+  const [showApiModal, setShowApiModal] = useState(false);
   const [successModalInfo, setSuccessModalInfo] = useState(null);
   const [archiveSummary, setArchiveSummary] = useState(null);
   const [archiveError, setArchiveError] = useState('');
@@ -449,7 +454,7 @@ export default function App() {
               onSelectBoard={handleSelectBoard}
               isLoadingBoards={isLoadingBoards}
               boardError={boardError}
-              onOpenSettings={() => setActiveNav('settings')}
+              onOpenSettings={() => setShowApiModal(true)}
             />
           )}
 
@@ -480,7 +485,7 @@ export default function App() {
               onArchiveSelected={handleRequestArchive}
               onOpenCard={openTrelloCard}
               onScanAnotherBoard={handleScanBoard}
-              onGoToSettings={() => setActiveNav('settings')}
+              onGoToSettings={() => setShowApiModal(true)}
               isArchiving={isArchiving}
               archiveSummary={archiveSummary}
               archiveError={archiveError}
@@ -491,14 +496,13 @@ export default function App() {
             <SettingsView
               settings={settings}
               onUpdateSettings={handleUpdateSettings}
-              credentials={credentials}
-              onSaveCredentials={handleSaveCredentials}
-              isTrelloMode={embedded}
+              hasCredentials={hasCredentials}
+              onOpenApiModal={() => setShowApiModal(true)}
             />
           )}
 
           {activeNav === 'about' && (
-            <AboutView onOpenSettings={() => setActiveNav('settings')} />
+            <AboutView onOpenSettings={() => setShowApiModal(true)} />
           )}
 
           {showConfirmModal && activeGroup && (
@@ -520,6 +524,15 @@ export default function App() {
               onClose={() => setSuccessModalInfo(null)}
               onViewRemaining={() => setSuccessModalInfo(null)}
               onScanAnotherBoard={handleScanBoard}
+            />
+          )}
+
+          {showApiModal && (
+            <TrelloCredentialsModal
+              credentials={credentials}
+              isTrelloMode={embedded}
+              onSave={handleSaveCredentials}
+              onClose={() => setShowApiModal(false)}
             />
           )}
         </main>

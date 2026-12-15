@@ -31,9 +31,7 @@ export default function AboutView({ onOpenSettings }) {
       <div className="about-split-card">
         <div className="about-split-col">
           <div className="about-col-header">
-            <span className="about-icon-circle">
-              <Target size={19} color="#177B38" />
-            </span>
+            <Target size={22} color="#287B44" strokeWidth={1.9} />
             <h4>What it does</h4>
           </div>
           <ul className="about-check-list">
@@ -56,21 +54,19 @@ export default function AboutView({ onOpenSettings }) {
 
         <div className="about-split-col">
           <div className="about-col-header">
-            <span className="about-icon-circle">
-              <Rocket size={19} color="#177B38" />
-            </span>
+            <Rocket size={22} color="#287B44" strokeWidth={1.9} />
             <h4>Built for Trello</h4>
           </div>
           <p className="about-built-copy">
-            Works right inside Trello as a Power-Up, using Trello&apos;s APIs. All scanning runs
-            privately in your browser with no extra setup needed.
+            Works right inside Trello as a Power-Up, using Trello&apos;s APIs. No extra setup
+            needed.
           </p>
         </div>
       </div>
 
       <div className="about-pillars">
         <div className="about-pillar-card">
-          <Zap size={20} color="#3B9B4D" strokeWidth={2.1} />
+          <Zap size={22} color="#3B9B4D" strokeWidth={2} />
           <div>
             <div className="about-pillar-title">Quick</div>
             <div className="about-pillar-sub">Find duplicates in seconds</div>
@@ -78,7 +74,7 @@ export default function AboutView({ onOpenSettings }) {
         </div>
 
         <div className="about-pillar-card">
-          <ShieldCheck size={20} color="#3B9B4D" strokeWidth={2.1} />
+          <ShieldCheck size={22} color="#3B9B4D" strokeWidth={2} />
           <div>
             <div className="about-pillar-title">Safe</div>
             <div className="about-pillar-sub">You control what to archive</div>
@@ -86,7 +82,7 @@ export default function AboutView({ onOpenSettings }) {
         </div>
 
         <div className="about-pillar-card">
-          <Sparkles size={20} color="#3B9B4D" strokeWidth={2.1} />
+          <Sparkles size={22} color="#3B9B4D" strokeWidth={2} />
           <div>
             <div className="about-pillar-title">Simple</div>
             <div className="about-pillar-sub">Clean and easy to use</div>
@@ -104,7 +100,7 @@ export default function AboutView({ onOpenSettings }) {
           type="button"
           className="about-support-link"
           onClick={onOpenSettings}
-          title="Configure Trello API credentials and detection preferences"
+          title="Open Settings & Trello API Connection"
         >
           <ExternalLink size={15} />
           <span>Help &amp; Support</span>

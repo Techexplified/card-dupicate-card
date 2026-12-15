@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import {
   Bell,
   Check,
@@ -14,31 +14,10 @@ import { SettingsGearsIcon } from './Illustrations.jsx';
 export default function SettingsView({
   settings,
   onUpdateSettings,
-  credentials,
-  onSaveCredentials,
-  isTrelloMode,
+  hasCredentials,
+  onOpenApiModal,
 }) {
-  const [apiKey, setApiKey] = useState(credentials.apiKey || '');
-  const [token, setToken] = useState(credentials.token || '');
   const [savedNotice, setSavedNotice] = useState('');
-  const [showApiForm, setShowApiForm] = useState(
-    Boolean(!credentials.apiKey || !credentials.token)
-  );
-
-  useEffect(() => {
-    setApiKey(credentials.apiKey || '');
-    setToken(credentials.token || '');
-    if (credentials.apiKey && credentials.token) {
-      setShowApiForm(false);
-    }
-  }, [credentials.apiKey, credentials.token]);
-
-  const handleSaveCreds = async (e) => {
-    e.preventDefault();
-    await onSaveCredentials({ apiKey, token });
-    setSavedNotice('Trello credentials saved.');
-    setTimeout(() => setSavedNotice(''), 2500);
-  };
 
   const handleResetDefaults = () => {
     onUpdateSettings(DEFAULT_SETTINGS);
@@ -58,14 +37,24 @@ export default function SettingsView({
             </p>
           </div>
         </div>
+
+        <button
+          type="button"
+          className="btn-outline"
+          onClick={onOpenApiModal}
+          title="Configure Trello API Key and Member Token"
+        >
+          <KeyRound size={14} />
+          <span>{hasCredentials ? 'Trello API Connected' : 'Connect Trello API'}</span>
+        </button>
       </div>
 
       <div className="settings-stack">
         {/* 1. Duplicate Detection */}
         <section className="settings-split-row">
           <div className="settings-split-left">
-            <span className="settings-row-icon">
-              <Target size={20} color="#21783F" />
+            <span className="settings-row-icon-plain">
+              <Target size={22} color="#21783F" strokeWidth={1.9} />
             </span>
             <div>
               <h3 className="settings-row-title">Duplicate Detection</h3>
@@ -111,25 +100,6 @@ export default function SettingsView({
                 <div className="choice-sub">
                   Find cards with similar titles (e.g., {settings.similarityThreshold}%+ match)
                 </div>
-                {settings.detectionMode !== 'exact' && (
-                  <div className="inline-threshold-row">
-                    <input
-                      type="range"
-                      min="60"
-                      max="95"
-                      step="1"
-                      className="slider-input"
-                      value={settings.similarityThreshold}
-                      onChange={(e) =>
-                        onUpdateSettings({
-                          ...settings,
-                          similarityThreshold: Number(e.target.value),
-                        })
-                      }
-                    />
-                    <span className="slider-value">{settings.similarityThreshold}%</span>
-                  </div>
-                )}
               </div>
             </label>
 
@@ -158,8 +128,8 @@ export default function SettingsView({
         {/* 2. Scan Preferences */}
         <section className="settings-split-row">
           <div className="settings-split-left">
-            <span className="settings-row-icon">
-              <SlidersHorizontal size={19} color="#21783F" />
+            <span className="settings-row-icon-plain">
+              <SlidersHorizontal size={21} color="#21783F" strokeWidth={1.9} />
             </span>
             <div>
               <h3 className="settings-row-title">Scan Preferences</h3>
@@ -205,8 +175,8 @@ export default function SettingsView({
         {/* 3. Notifications */}
         <section className="settings-split-row">
           <div className="settings-split-left">
-            <span className="settings-row-icon">
-              <Bell size={19} color="#21783F" />
+            <span className="settings-row-icon-plain">
+              <Bell size={21} color="#21783F" strokeWidth={1.9} />
             </span>
             <div>
               <h3 className="settings-row-title">Notifications</h3>
@@ -240,8 +210,8 @@ export default function SettingsView({
         {/* 4. Reset */}
         <section className="settings-split-row">
           <div className="settings-split-left">
-            <span className="settings-row-icon">
-              <RefreshCw size={19} color="#21783F" />
+            <span className="settings-row-icon-plain">
+              <RefreshCw size={21} color="#21783F" strokeWidth={1.9} />
             </span>
             <div>
               <h3 className="settings-row-title">Reset</h3>
@@ -262,86 +232,6 @@ export default function SettingsView({
                 </span>
               )}
             </div>
-          </div>
-        </section>
-
-        {/* 5. Trello REST API Connection */}
-        <section className="settings-split-row">
-          <div className="settings-split-left">
-            <span className="settings-row-icon">
-              <KeyRound size={19} color="#21783F" />
-            </span>
-            <div>
-              <h3 className="settings-row-title">Trello REST API</h3>
-              <p className="settings-row-desc">
-                {isTrelloMode
-                  ? 'Required to archive live Trello cards or scan closed cards.'
-                  : 'Required to fetch and archive your live Trello boards and cards.'}
-              </p>
-            </div>
-          </div>
-
-          <div className="settings-split-right">
-            {!showApiForm ? (
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <span className="saved-pill">
-                  <CheckCircle2 size={14} />
-                  Connected
-                </span>
-                <button
-                  type="button"
-                  className="btn-outline"
-                  onClick={() => setShowApiForm(true)}
-                >
-                  Edit Credentials
-                </button>
-              </div>
-            ) : (
-              <form onSubmit={handleSaveCreds}>
-                <div className="form-grid">
-                  <div>
-                    <label className="field-label" htmlFor="trello-api-key">
-                      Trello API Key
-                    </label>
-                    <input
-                      id="trello-api-key"
-                      type="text"
-                      className="text-input"
-                      placeholder="32-character API key"
-                      value={apiKey}
-                      onChange={(e) => setApiKey(e.target.value)}
-                    />
-                  </div>
-                  <div>
-                    <label className="field-label" htmlFor="trello-token">
-                      Trello Member Token
-                    </label>
-                    <input
-                      id="trello-token"
-                      type="password"
-                      className="text-input"
-                      placeholder="ATTA... token"
-                      value={token}
-                      onChange={(e) => setToken(e.target.value)}
-                    />
-                  </div>
-                </div>
-                <div style={{ marginTop: 10, display: 'flex', alignItems: 'center', gap: 10 }}>
-                  <button type="submit" className="btn-archive">
-                    Save Credentials
-                  </button>
-                  {credentials.apiKey && credentials.token && (
-                    <button
-                      type="button"
-                      className="btn-outline"
-                      onClick={() => setShowApiForm(false)}
-                    >
-                      Cancel
-                    </button>
-                  )}
-                </div>
-              </form>
-            )}
           </div>
         </section>
       </div>

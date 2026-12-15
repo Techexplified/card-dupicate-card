@@ -1,5 +1,5 @@
-import React from 'react';
-import { CreditCard, Scan, X } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { CreditCard, KeyRound, Scan, X } from 'lucide-react';
 import { ArchiveBoxIllustration, ArchiveSuccessIllustration } from './Illustrations.jsx';
 
 export function ArchiveConfirmModal({
@@ -11,7 +11,12 @@ export function ArchiveConfirmModal({
   onConfirm,
 }) {
   return (
-    <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="archive-confirm-title">
+    <div
+      className="modal-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="archive-confirm-title"
+    >
       <div className="modal-dialog">
         <button
           type="button"
@@ -84,7 +89,12 @@ export function ArchiveSuccessModal({
   onScanAnotherBoard,
 }) {
   return (
-    <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="archive-success-title">
+    <div
+      className="modal-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="archive-success-title"
+    >
       <div className="modal-dialog has-wave">
         <button
           type="button"
@@ -139,6 +149,100 @@ export function ArchiveSuccessModal({
             opacity="0.7"
           />
         </svg>
+      </div>
+    </div>
+  );
+}
+
+export function TrelloCredentialsModal({
+  credentials,
+  isTrelloMode,
+  onSave,
+  onClose,
+}) {
+  const [apiKey, setApiKey] = useState(credentials.apiKey || '');
+  const [token, setToken] = useState(credentials.token || '');
+
+  useEffect(() => {
+    setApiKey(credentials.apiKey || '');
+    setToken(credentials.token || '');
+  }, [credentials.apiKey, credentials.token]);
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    await onSave({ apiKey, token });
+    onClose();
+  };
+
+  return (
+    <div
+      className="modal-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="trello-creds-title"
+    >
+      <div className="modal-dialog" style={{ textAlign: 'left', alignItems: 'stretch' }}>
+        <button
+          type="button"
+          className="modal-close-btn"
+          onClick={onClose}
+          aria-label="Close Trello API settings"
+        >
+          <X size={18} />
+        </button>
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 6 }}>
+          <span className="modal-summary-icon">
+            <KeyRound size={18} color="#176C39" />
+          </span>
+          <h3 id="trello-creds-title" className="modal-title" style={{ margin: 0, fontSize: 18 }}>
+            Trello API Connection
+          </h3>
+        </div>
+
+        <p className="modal-subtitle" style={{ marginBottom: 16 }}>
+          {isTrelloMode
+            ? 'Enter your Trello API Key and Token to archive duplicate cards on your live board.'
+            : 'Enter your Trello API Key and Token to scan and archive cards across your live Trello boards.'}
+        </p>
+
+        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <div>
+            <label className="field-label" htmlFor="modal-trello-api-key">
+              Trello API Key
+            </label>
+            <input
+              id="modal-trello-api-key"
+              type="text"
+              className="text-input"
+              placeholder="32-character API key"
+              value={apiKey}
+              onChange={(e) => setApiKey(e.target.value)}
+            />
+          </div>
+          <div>
+            <label className="field-label" htmlFor="modal-trello-token">
+              Trello Member Token
+            </label>
+            <input
+              id="modal-trello-token"
+              type="password"
+              className="text-input"
+              placeholder="ATTA... token"
+              value={token}
+              onChange={(e) => setToken(e.target.value)}
+            />
+          </div>
+
+          <div className="modal-actions" style={{ justifyContent: 'flex-end', marginTop: 6 }}>
+            <button type="button" className="btn-modal-outline" onClick={onClose}>
+              Cancel
+            </button>
+            <button type="submit" className="btn-archive">
+              Save Credentials
+            </button>
+          </div>
+        </form>
       </div>
     </div>
   );
