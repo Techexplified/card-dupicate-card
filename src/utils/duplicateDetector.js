@@ -7,11 +7,14 @@
  */
 
 export const DEFAULT_SETTINGS = {
-  similarityThreshold: 75,
+  detectionMode: 'similar', // 'exact' | 'similar' (includes exact + similar)
+  similarityThreshold: 80,
   compareTitles: true,
   compareDescriptions: true,
   ignoreCaseAndPunctuation: true,
   includeArchived: false,
+  groupByMatchType: true,
+  showArchiveConfirmation: true,
   excludedListIds: [],
 };
 
@@ -239,14 +242,16 @@ export function detectDuplicates(cards, userSettings = {}) {
   const adjacency = Array.from({ length: n }, () => []);
   const pairScores = new Map();
 
+  const exactOnly = settings.detectionMode === 'exact';
+
   for (let i = 0; i < n; i += 1) {
     for (let j = i + 1; j < n; j += 1) {
       const a = eligibleCards[i];
       const b = eligibleCards[j];
       const exact = isExactCardPair(a, b, settings);
-      const score = exact ? 1 : computeCardSimilarity(a, b, settings);
+      const score = exact ? 1 : exactOnly ? 0 : computeCardSimilarity(a, b, settings);
 
-      if (exact || score >= threshold) {
+      if (exact || (!exactOnly && score >= threshold)) {
         adjacency[i].push(j);
         adjacency[j].push(i);
         pairScores.set(`${i}:${j}`, { score, exact });
@@ -316,9 +321,12 @@ export function detectDuplicates(cards, userSettings = {}) {
     });
   }
 
-  // Order groups consistently (preserve natural order of first appearance in board)
+  // Order groups either grouped by Exact -> Similar or by first board appearance
   const indexLookup = new Map(eligibleCards.map((c, idx) => [c.id, idx]));
   rawGroups.sort((a, b) => {
+    if (settings.groupByMatchType && a.matchType !== b.matchType) {
+      return a.matchType === 'exact' ? -1 : 1;
+    }
     const minA = Math.min(...a.cards.map((c) => indexLookup.get(c.id) ?? 0));
     const minB = Math.min(...b.cards.map((c) => indexLookup.get(c.id) ?? 0));
     return minA - minB;

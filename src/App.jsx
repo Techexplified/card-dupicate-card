@@ -7,6 +7,7 @@ import ScanResultsView from './components/ScanResultsView.jsx';
 import GroupDetailView from './components/GroupDetailView.jsx';
 import SettingsView from './components/SettingsView.jsx';
 import AboutView from './components/AboutView.jsx';
+import { ArchiveConfirmModal, ArchiveSuccessModal } from './components/ArchiveModals.jsx';
 import {
   DEFAULT_SETTINGS,
   detectDuplicates,
@@ -47,6 +48,8 @@ export default function App() {
   const [selectedGroupId, setSelectedGroupId] = useState(null);
   const [selectedCardIds, setSelectedCardIds] = useState([]);
   const [isArchiving, setIsArchiving] = useState(false);
+  const [showConfirmModal, setShowConfirmModal] = useState(false);
+  const [successModalInfo, setSuccessModalInfo] = useState(null);
   const [archiveSummary, setArchiveSummary] = useState(null);
   const [archiveError, setArchiveError] = useState('');
 
@@ -85,6 +88,8 @@ export default function App() {
     setScanProgress(12);
     setSelectedGroupId(null);
     setSelectedCardIds([]);
+    setShowConfirmModal(false);
+    setSuccessModalInfo(null);
     setArchiveSummary(null);
     setArchiveError('');
 
@@ -103,7 +108,6 @@ export default function App() {
       return;
     }
 
-    // Smooth visual progress while computing duplicate clusters
     const detectionPromise = Promise.resolve().then(() =>
       detectDuplicates(boardData.cards, settings)
     );
@@ -129,6 +133,9 @@ export default function App() {
 
   const handleNavigate = (navId) => {
     setArchiveError('');
+    setShowConfirmModal(false);
+    setSuccessModalInfo(null);
+
     if (navId === 'home') {
       setActiveNav('home');
       setViewStage('home');
@@ -154,13 +161,14 @@ export default function App() {
   const handleSelectGroup = (groupId) => {
     setSelectedGroupId(groupId);
     setSelectedCardIds([]);
+    setShowConfirmModal(false);
+    setSuccessModalInfo(null);
     setArchiveSummary(null);
     setArchiveError('');
     setViewStage('detail');
   };
 
   const handleBackToResults = () => {
-    // Prune resolved groups (<= 1 remaining card) when returning to Scan Results
     if (scanResult) {
       const remainingGroups = scanResult.groups
         .filter((g) => g.cards.length > 1)
@@ -175,6 +183,8 @@ export default function App() {
     }
     setSelectedGroupId(null);
     setSelectedCardIds([]);
+    setShowConfirmModal(false);
+    setSuccessModalInfo(null);
     setArchiveSummary(null);
     setArchiveError('');
     setViewStage('results');
@@ -193,7 +203,13 @@ export default function App() {
     setSelectedCardIds(allChecked ? [] : allIds);
   };
 
-  const handleArchiveSelected = async () => {
+  const handleRequestArchive = () => {
+    if (!activeGroup || selectedCardIds.length === 0 || isArchiving) return;
+    setArchiveError('');
+    setShowConfirmModal(true);
+  };
+
+  const handleConfirmArchive = async () => {
     if (!activeGroup || selectedCardIds.length === 0 || isArchiving) return;
 
     setIsArchiving(true);
@@ -204,10 +220,13 @@ export default function App() {
       const archivedSet = new Set(result.archivedIds);
 
       if (archivedSet.size === 0) {
+        setShowConfirmModal(false);
         setArchiveError('No cards could be archived. Check your Trello API credentials.');
         setIsArchiving(false);
         return;
       }
+
+      const remainingCount = activeGroup.cards.filter((c) => !archivedSet.has(c.id)).length;
 
       setScanResult((prev) => {
         if (!prev) return prev;
@@ -226,12 +245,22 @@ export default function App() {
       });
 
       setSelectedCardIds([]);
+      setShowConfirmModal(false);
       setArchiveSummary({ archivedCount: archivedSet.size });
+
+      if (settings.showArchiveConfirmation) {
+        setSuccessModalInfo({
+          groupTitle: activeGroup.title,
+          archivedCount: archivedSet.size,
+          keptCount: remainingCount,
+        });
+      }
 
       if (result.failedIds.length > 0) {
         setArchiveError(`${result.failedIds.length} card(s) failed to archive.`);
       }
     } catch (err) {
+      setShowConfirmModal(false);
       setArchiveError(err?.message || 'Failed to archive selected cards.');
     } finally {
       setIsArchiving(false);
@@ -245,6 +274,8 @@ export default function App() {
       setViewStage('home');
       setSelectedGroupId(null);
       setSelectedCardIds([]);
+      setShowConfirmModal(false);
+      setSuccessModalInfo(null);
       setArchiveSummary(null);
     }
   };
@@ -254,15 +285,16 @@ export default function App() {
     setScanResult(null);
     setSelectedGroupId(null);
     setSelectedCardIds([]);
+    setShowConfirmModal(false);
+    setSuccessModalInfo(null);
     setArchiveSummary(null);
   };
 
-  // Contextual Pro Tip copy matching the design screens
   let proTipText = 'Keep your board organized by finding and removing duplicate cards.';
   if (activeNav === 'settings') {
-    proTipText = 'Adjust the similarity threshold to catch more variations or focus on exact matches.';
+    proTipText = 'Customize how we detect duplicates to get more relevant results.';
   } else if (activeNav === 'about') {
-    proTipText = 'All board scans run directly in your browser so your Trello card data stays private.';
+    proTipText = 'Keep your boards clean and focused by regularly checking for duplicate cards.';
   } else if (activeNav === 'duplicates') {
     if (viewStage === 'scanning') {
       proTipText = 'Run a quick scan before sprints to keep your board clean and focused.';
@@ -322,15 +354,17 @@ export default function App() {
               <span />
             )}
 
-            <button
-              type="button"
-              className="close-btn"
-              onClick={handleClose}
-              aria-label="Close Duplicate Card Detector"
-              title={embedded ? 'Close modal' : 'Return to Home'}
-            >
-              <X size={18} strokeWidth={2} />
-            </button>
+            {!embedded && (
+              <button
+                type="button"
+                className="close-btn"
+                onClick={handleClose}
+                aria-label="Close Duplicate Card Detector"
+                title="Return to Home"
+              >
+                <X size={18} strokeWidth={2} />
+              </button>
+            )}
           </div>
 
           {activeNav === 'home' && <HomeView onScanBoard={handleScanBoard} />}
@@ -359,7 +393,7 @@ export default function App() {
               selectedCardIds={selectedCardIds}
               onToggleCard={handleToggleCard}
               onToggleAll={handleToggleAllInGroup}
-              onArchiveSelected={handleArchiveSelected}
+              onArchiveSelected={handleRequestArchive}
               onOpenCard={openTrelloCard}
               onScanAnotherBoard={handleScanBoard}
               onGoToSettings={() => setActiveNav('settings')}
@@ -380,7 +414,31 @@ export default function App() {
             />
           )}
 
-          {activeNav === 'about' && <AboutView boardSource={boardInfo.source} />}
+          {activeNav === 'about' && (
+            <AboutView onOpenSettings={() => setActiveNav('settings')} />
+          )}
+
+          {showConfirmModal && activeGroup && (
+            <ArchiveConfirmModal
+              groupTitle={activeGroup.title}
+              archiveCount={selectedCardIds.length}
+              keepCount={Math.max(0, activeGroup.cards.length - selectedCardIds.length)}
+              isArchiving={isArchiving}
+              onCancel={() => setShowConfirmModal(false)}
+              onConfirm={handleConfirmArchive}
+            />
+          )}
+
+          {successModalInfo && (
+            <ArchiveSuccessModal
+              groupTitle={successModalInfo.groupTitle}
+              archivedCount={successModalInfo.archivedCount}
+              keptCount={successModalInfo.keptCount}
+              onClose={() => setSuccessModalInfo(null)}
+              onViewRemaining={() => setSuccessModalInfo(null)}
+              onScanAnotherBoard={handleScanBoard}
+            />
+          )}
         </main>
       </div>
     </div>
