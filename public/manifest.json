@@ -2,7 +2,7 @@
   "name": "Duplicate Card Detector",
   "details": "Find and manage exact and similar duplicate cards across your Trello board.",
   "icon": {
-    "url": "./icon.svg"
+    "url": "./icon.png"
   },
   "author": "Duplicate Card Detector",
   "capabilities": ["board-buttons", "show-settings"],
